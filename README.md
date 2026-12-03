@@ -63,11 +63,14 @@ All numbers are reproducible with the scripts in `eval/` (datasets download on f
 | BM25 (this implementation) | 0.646 | 0.767 | 0.866 | 0.611 |
 | Dense, nomic-embed-text | **0.703** | **0.844** | 0.928 | 0.667 |
 | Hybrid BM25 + dense (RRF) | 0.699 | 0.809 | **0.955** | **0.670** |
+| Hybrid + ms-marco-MiniLM-L-6 re-ranking (top 50) | 0.693 | 0.822 | **0.955** | 0.661 |
 
 The BM25 score is close to the published BEIR BM25 baseline for SciFact (0.665),
 which checks the implementation. Hybrid fusion does not beat dense on nDCG@10
 here, but it finds the most relevant abstracts in the top 100, which is the
-candidate set the re-ranker and the verifier work from.
+candidate set the re-ranker and the verifier work from. The MS MARCO
+re-ranker (trained on web search queries) does not help on scientific claims;
+a domain-specific re-ranker is a next step.
 
 ### Claim verification — SciFact dev (300 claims), zero-shot NLI
 
@@ -76,7 +79,7 @@ candidate set the re-ranker and the verifier work from.
 | Model | Gold evidence: accuracy | Gold evidence: macro-F1 | Full pipeline (BM25, 3 docs): accuracy |
 |---|---|---|---|
 | cross-encoder/nli-deberta-v3-small | 0.488 | 0.491 | 0.400 |
-| cross-encoder/nli-deberta-v3-base | **0.569** | **0.581** | see `eval/results/` |
+| cross-encoder/nli-deberta-v3-base | **0.569** | **0.581** | 0.407 |
 
 Chance is 0.33 (three classes). Both models were trained on general-domain NLI
 and never saw scientific claims; fine-tuning on SciFact's training split is the
