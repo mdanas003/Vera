@@ -1,0 +1,78 @@
+{
+  "model": "cross-encoder/nli-deberta-v3-base",
+  "chosen_on_train": 0.3,
+  "train": {
+    "0.0": {
+      "accuracy": 0.43,
+      "macro_f1": 0.4164,
+      "f1_per_label": {
+        "SUPPORTS": 0.331,
+        "REFUTES": 0.4918,
+        "NOT_ENOUGH_INFO": 0.4265
+      }
+    },
+    "0.2": {
+      "accuracy": 0.4567,
+      "macro_f1": 0.4456,
+      "f1_per_label": {
+        "SUPPORTS": 0.3537,
+        "REFUTES": 0.5164,
+        "NOT_ENOUGH_INFO": 0.4667
+      }
+    },
+    "0.3": {
+      "accuracy": 0.4833,
+      "macro_f1": 0.4677,
+      "f1_per_label": {
+        "SUPPORTS": 0.3649,
+        "REFUTES": 0.5057,
+        "NOT_ENOUGH_INFO": 0.5324
+      }
+    },
+    "0.4": {
+      "accuracy": 0.49,
+      "macro_f1": 0.464,
+      "f1_per_label": {
+        "SUPPORTS": 0.3537,
+        "REFUTES": 0.4789,
+        "NOT_ENOUGH_INFO": 0.5595
+      }
+    },
+    "0.5": {
+      "accuracy": 0.4667,
+      "macro_f1": 0.4164,
+      "f1_per_label": {
+        "SUPPORTS": 0.3194,
+        "REFUTES": 0.3738,
+        "NOT_ENOUGH_INFO": 0.5559
+      }
+    },
+    "0.6": {
+      "accuracy": 0.4733,
+      "macro_f1": 0.4007,
+      "f1_per_label": {
+        "SUPPORTS": 0.2609,
+        "REFUTES": 0.3636,
+        "NOT_ENOUGH_INFO": 0.5775
+      }
+    }
+  },
+  "dev_without_gate": {
+    "accuracy": 0.4067,
+    "macro_f1": 0.3982,
+    "f1_per_label": {
+      "SUPPORTS": 0.3185,
+      "REFUTES": 0.4455,
+      "NOT_ENOUGH_INFO": 0.4305
+    }
+  },
+  "dev_with_gate": {
+    "accuracy": 0.49,
+    "macro_f1": 0.4661,
+    "f1_per_label": {
+      "SUPPORTS": 0.3648,
+      "REFUTES": 0.4648,
+      "NOT_ENOUGH_INFO": 0.5686
+    }
+  }
+}

@@ -15,9 +15,13 @@ from .verify import NLIModel, aggregate, label_evidence
 
 class Vera:
     def __init__(self, retriever: HybridRetriever, nli: NLIModel,
-                 sources: list[Source] | None = None, dup_threshold: float = 0.2):
+                 sources: list[Source] | None = None, dup_threshold: float = 0.2,
+                 min_overlap: float = 0.3):
         self.retriever = retriever
         self.nli = nli
+        # NLI models tend to call unrelated sentences contradictions, so a sentence
+        # must contain this share of the claim's terms before it may vote.
+        self.min_overlap = min_overlap
         self.sources = {s.id: s for s in (sources or [])}
         self.lineage = Lineage(self.sources)
         self.dups = DuplicateIndex(threshold=dup_threshold)
@@ -54,6 +58,9 @@ class Vera:
             ranked = sorted(range(len(sentences)),
                             key=lambda i: -len(claim_terms & set(tokenize(sentences[i]))))
             for index in sorted(ranked[:k_sentences]):
+                shared = claim_terms & set(tokenize(sentences[index]))
+                if len(shared) < self.min_overlap * len(claim_terms):
+                    continue
                 evidence.append(Evidence(
                     doc_id=doc_id, source_id=doc.source_id, sentence=sentences[index],
                     sentence_index=index, retrieval_score=round(score, 4),

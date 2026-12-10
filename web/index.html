@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vera: check a claim against its sources</title>
+<style>
+:root{--bg:#f5f7f6;--card:#fff;--ink:#17211d;--soft:#5a6862;--line:#d6deda;--accent:#0b6e5b;--yes:#0b6e5b;--no:#b3372b;--mid:#8a6410}
+@media (prefers-color-scheme:dark){:root{--bg:#111715;--card:#1a221f;--ink:#e6edea;--soft:#9db0a8;--line:#2f3b36;--accent:#58c7ae;--yes:#58c7ae;--no:#f08b7f;--mid:#e0b45c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:32px 16px 64px}
+h1{font-size:2rem;margin:0}h2{font-size:1.1rem;margin:0 0 12px}
+p{margin:6px 0}.soft{color:var(--soft);font-size:.92rem}a{color:var(--accent)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px;align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
+label{display:block;font-size:.85rem;color:var(--soft)}
+input,textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
+textarea{min-height:84px;resize:vertical}
+.report{border-top:1px solid var(--line);padding:14px 0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+button:disabled{opacity:.6;cursor:wait}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.verdict{font-size:1.6rem;font-weight:700}.SUPPORTS{color:var(--yes)}.REFUTES{color:var(--no)}.NOT_ENOUGH_INFO{color:var(--mid)}
+.ev{border-top:1px solid var(--line);padding:10px 0}.ev b{font-size:.85rem}
+</style>
+</head>
+<body><main>
+<h1>Vera</h1>
+<p>Checks a claim against news reports, sentence by sentence. Copies of the same story, and outlets with the same owner, count as one source.</p>
+<p class="soft">The reports below are made up for this demo. Edit them or paste your own. Nothing you enter is stored. <a href="https://github.com/mdanas003/Vera">Source code</a></p>
+<div class="cols">
+<form id="form">
+  <h2>Claim</h2>
+  <input id="claim" aria-label="Claim" required maxlength="300">
+  <div style="margin:10px 0 20px"><label>Use only reports published up to (optional)<input id="asof" type="date"></label></div>
+  <h2>Reports</h2><div id="reports"></div>
+  <div class="actions"><button class="main" id="go">Check the claim</button><button type="button" id="add">Add a report</button></div>
+</form>
+<section aria-live="polite"><h2>Result</h2><div id="out" class="soft">Press “Check the claim”. The first check can take up to 30 seconds while the model loads.</div></section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const wire="The city council approved the new metro line budget on Monday. Construction of the metro line will start in March next year.";
+const sample=[
+ {source:"Global Wire",authority:.9,published:"2026-03-02",title:"Council approves metro budget",text:wire},
+ {source:"City Daily",owner:"mediaco",authority:.7,published:"2026-03-03",title:"Metro line gets the green light",text:wire},
+ {source:"Random Blog",authority:.2,published:"2026-03-01",title:"Metro budget rumours",text:"The council has not approved the metro line budget. The vote was postponed."},
+ {source:"Gazette",authority:.8,published:"2026-03-02",title:"Council votes on metro",text:"Council members voted to approve the budget for the metro line on Monday."}];
+$("claim").value="The city council approved the metro line budget";
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function field(name,label,value,attrs={}){const l=el("label",null,label),i=el(name==="text"?"textarea":"input");i.name=name;i.value=value??"";Object.assign(i,attrs);l.append(i);return l}
+function addReport(r={}){
+ if($("reports").children.length>=10)return;
+ const d=el("div","report"),a=el("div","row"),b=el("div","row");
+ a.append(field("source","Source",r.source,{required:true,maxLength:80}),field("published","Published",r.published,{type:"date"}));
+ b.append(field("owner","Owner (optional)",r.owner,{maxLength:80}),field("authority","Authority, 0 to 1",r.authority??.5,{type:"number",min:0,max:1,step:.1}));
+ const x=el("button",null,"Remove");x.type="button";x.onclick=()=>d.remove();
+ d.append(a,b,field("title","Headline",r.title,{maxLength:200}),field("text","Text",r.text,{required:true,maxLength:4000}),x);$("reports").append(d)}
+sample.forEach(addReport);$("add").onclick=()=>addReport();
+const names={SUPPORTS:"Supported",REFUTES:"Refuted",NOT_ENOUGH_INFO:"Not enough evidence"},ev={SUPPORTS:"Supports",REFUTES:"Refutes",NOT_ENOUGH_INFO:"Neutral"};
+$("form").onsubmit=async e=>{
+ e.preventDefault();const out=$("out");$("go").disabled=true;out.className="soft";out.textContent="Checking…";
+ const reports=[...$("reports").children].map(d=>{const v=n=>d.querySelector(`[name=${n}]`).value;
+  return{source:v("source"),owner:v("owner"),authority:Number(v("authority")),published:v("published")||null,title:v("title"),text:v("text")}});
+ try{
+  if(!reports.length)throw Error("Add at least one report.");
+  const res=await fetch("/api/verify",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({claim:$("claim").value,as_of:$("asof").value||null,reports})});
+  if(!res.ok)throw Error(res.status===422?"Some fields are empty or too long.":"The server could not finish the check. Try again.");
+  const r=await res.json();out.className="";out.replaceChildren();
+  out.append(el("div","verdict "+r.label,r.conflicts.length&&r.label==="NOT_ENOUGH_INFO"?"Sources conflict":names[r.label]));
+  out.append(el("p",null,`Independent sources: ${r.independent_supporting_sources} for, ${r.independent_refuting_sources} against.`));
+  const copies=Object.entries(r.duplicates);
+  if(copies.length)out.append(el("p","soft","Copies found: "+copies.map(([a,b])=>`report ${a.slice(1)} repeats report ${b.map(x=>x.slice(1)).join(", ")}`).join("; ")+"."));
+  if(r.conflicts.length)out.append(el("p","soft","Some reports contradict each other."));
+  for(const x of r.evidence){const d=el("div","ev");d.append(el("b",x.label,`${ev[x.label]} (${Math.round(x.confidence*100)}%)`),el("div",null,x.sentence),el("div","soft",`${x.source_name}, report ${x.doc_id.slice(1)}${x.published?", "+x.published.slice(0,10):""}`));out.append(d)}
+  if(!r.evidence.length)out.append(el("p",null,"No report matches this claim and date."));
+ }catch(err){out.textContent=err.message}finally{$("go").disabled=false}};
+</script>
+</body></html>

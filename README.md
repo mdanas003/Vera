@@ -1,5 +1,7 @@
 # Vera
 
+**Live demo:** https://vera-delta-brown.vercel.app
+
 Vera is an evidence-centric news intelligence engine. Given a claim, it finds
 the passages that bear on it, decides whether they support or contradict it,
 counts how many *independent* sources stand on each side, and keeps an
@@ -29,10 +31,11 @@ Source → Document → (dedup / lineage) → hybrid retrieval → evidence sent
 ```bash
 python -m venv .venv && .venv/Scripts/activate        # Windows; source .venv/bin/activate on Linux
 pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ollama pull nomic-embed-text                            # only for dense retrieval
 python -m pytest -q                                     # unit tests, no models needed
 python examples/demo.py                                 # small end-to-end example
+uvicorn web.app:app                                     # web demo on http://127.0.0.1:8000
 ```
 
 ```python
@@ -85,6 +88,20 @@ Chance is 0.33 (three classes). Both models were trained on general-domain NLI
 and never saw scientific claims; fine-tuning on SciFact's training split is the
 obvious next step.
 
+#### Relevance gate
+
+`python eval/eval_relevance_gate.py`
+
+NLI models often call a sentence that has nothing to do with the claim a
+contradiction. A sentence may therefore vote only if it contains at least 30% of
+the claim's terms. The cutoff was chosen on 300 training claims and then tested
+once on the 300 dev claims (full pipeline, nli-deberta-v3-base):
+
+| | Accuracy | Macro-F1 |
+|---|---|---|
+| Without the gate | 0.407 | 0.398 |
+| With the gate | **0.490** | **0.466** |
+
 ### Syndication / near-duplicate detection — synthetic benchmark
 
 `python eval/eval_dedup.py`
@@ -100,7 +117,7 @@ syndicated news with heavier rewriting will be harder.
 
 ### Tests
 
-`python -m pytest -q`: 38 tests (text, MinHash/LSH, BM25, dense index, RRF,
+`python -m pytest -q`: 43 tests (text, MinHash/LSH, BM25, dense index, RRF,
 filters, re-ranking, verdict aggregation, lineage, as-of verification, timeline,
 provenance graph), no model downloads needed.
 

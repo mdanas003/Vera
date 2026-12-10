@@ -4,3 +4,5 @@ __pycache__/
 eval/data/
 eval/cache/
 eval/*.log
+
+.vercel
